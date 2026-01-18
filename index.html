@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Leonardo AI Image Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --bg:#0b0f1a;
+  --panel:#10152d;
+  --border:rgba(255,255,255,.12);
+  --text:#eef1ff;
+  --grad:linear-gradient(135deg,#7c7cff,#4fd1ff,#7cffc7);
+}
+body{
+  margin:0;
+  font-family:Inter,system-ui;
+  background:var(--bg);
+  color:var(--text);
+}
+nav{
+  height:64px;
+  display:flex;
+  align-items:center;
+  padding:0 20px;
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  font-weight:800;
+  background:var(--grad);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+.app{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+  display:grid;
+  grid-template-columns:360px 1fr;
+  gap:20px;
+}
+.panel{
+  background:var(--panel);
+  padding:16px;
+  border-radius:16px;
+}
+textarea,select{
+  width:100%;
+  background:#0c1022;
+  color:white;
+  border:1px solid var(--border);
+  padding:12px;
+  border-radius:10px;
+}
+button{
+  width:100%;
+  padding:14px;
+  margin-top:10px;
+  background:var(--grad);
+  border:none;
+  border-radius:14px;
+  font-weight:700;
+}
+.result{
+  min-height:500px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+}
+.result img{max-width:100%;border-radius:16px}
+.loader{
+  width:60px;height:60px;
+  border-radius:50%;
+  border:5px solid rgba(255,255,255,.2);
+  border-top-color:#7c7cff;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+
+<body>
+
+<nav>
+  <div class="logo">LEONARDO AI</div>
+</nav>
+
+<section class="app">
+  <div class="panel">
+    <textarea id="prompt" placeholder="A futuristic cyberpunk city at night"></textarea>
+    <select id="style">
+      <option>Realistic</option>
+      <option>Anime</option>
+      <option>Cyberpunk</option>
+      <option>3D</option>
+    </select>
+    <select id="size">
+      <option value="512">512×512</option>
+      <option value="768">768×768</option>
+      <option value="1024" selected>1024×1024</option>
+    </select>
+    <button onclick="generate()">Generate Image</button>
+  </div>
+
+  <div class="panel result" id="result">
+    Generated image will appear here
+  </div>
+</section>
+
+<script>
+async function generate(){
+  const prompt=document.getElementById("prompt").value;
+  if(!prompt) return;
+
+  const result=document.getElementById("result");
+  result.innerHTML='<div class="loader"></div>';
+
+  const res=await fetch("/api/generate",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      prompt,
+      options:{
+        style:document.getElementById("style").value,
+        size:Number(document.getElementById("size").value)
+      }
+    })
+  });
+
+  const data=await res.json();
+
+  if(data.error){
+    result.innerHTML=data.error;
+    return;
+  }
+
+  const img=`data:image/png;base64,${data.images[0].image}`;
+  result.innerHTML=`<img src="${img}">
+  <button onclick="download('${img}')">Download</button>`;
+}
+
+function download(src){
+  const a=document.createElement("a");
+  a.href=src;
+  a.download="ai-image.png";
+  a.click();
+}
+</script>
+
+</body>
+</html>
